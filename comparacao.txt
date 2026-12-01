@@ -1,0 +1,50 @@
+================================================================================ 
+PERGUNTA: Qual cargo tem a maior taxa de saída?
+
+[SEM RAG]
+ O cargo que tem a maior taxa de saída é o de representante de vendas, com 39,75% de rotatividade.
+
+[AGENTE COMPLETO]  etapas: interpretação: dados · RAG: 4 trecho(s) · estatísticas: saiu por cargo · verificação: ok 
+ O cargo que apresenta a maior taxa de saída é o de Representante de Vendas, com uma taxa de 39,76% (ou 39,8%).
+================================================================================ 
+PERGUNTA: Quantos funcionários saíram da empresa?
+
+[SEM RAG]
+ No dataset de 1470 funcionários fictícios, 237 funcionários saíram da empresa, o que representa uma taxa de saída de 16,1%.
+
+[AGENTE COMPLETO]  etapas: interpretação: dados · RAG: 4 trecho(s) · estatísticas: saiu · verificação: ok 
+ No dataset da empresa, 237 funcionários saíram, o que representa 16,12% do total de 1470 funcionários.
+================================================================================ 
+PERGUNTA: Um Representante de Vendas, faz hora extra, viaja frequentemente, 3 anos de carreira, nível de ações 0, envolvimento 2, satisfação com o ambiente 1 e satisfação com o trabalho 2. Ele vai sair?
+
+[SEM RAG]
+ Com base nos dados fornecidos, a nossa rede neural MLP estima que este funcionário tem grande chance de sair da empresa. A probabilidade de saída prevista pelo modelo é de 85,20%.
+
+Analisando casos reais semelhantes no dataset, que possuem o mesmo perfil (Representante de Vendas, faz hora extra, viaja frequentemente, 3 anos de carreira, nível de ações 0, envolvimento 2, satisfação com o ambiente 1 e satisfação com o trabalho 2), temos um total de 8 funcionários. Destes, 6 saíram da empresa e 2 ficaram. Como a maioria saiu, a previsão do modelo concorda com a realidade da maioria dos casos semelhantes.
+
+Os principais alertas para este perfil são: baixa satisfação com o ambiente de trabalho (nível 1), nenhuma ação da empresa (nível 0) e realização frequente de horas extras, fatores que costumam aumentar o risco de saída.
+
+Ressaltamos que esta previsão é apenas uma estimativa estatística de risco baseada em dados históricos, e não uma decisão definitiva sobre a pessoa.
+
+[AGENTE COMPLETO]  etapas: interpretação: previsao · RAG: 4 trecho(s) · modelo: previsão · validação: casos semelhantes · verificação: ok 
+ Com base nos dados informados, a previsão do modelo é de que o funcionário vai sair da empresa. A probabilidade estimada de saída é de 94,8%. 
+
+Em relação aos casos semelhantes no dataset, 7 funcionários com perfil parecido saíram e nenhum ficou, o que concorda com a previsão do modelo. 
+
+Lembre-se de que esta previsão é uma estimativa estatística de risco e não uma decisão sobre a pessoa.
+================================================================================ 
+PERGUNTA: Qual variável mais influencia a saída dos funcionários?
+
+[SEM RAG]
+ Com base na base de conhecimento, a variável mais importante para prever a saída dos funcionários é a horas extras, seguida pelo nível de cargo e a renda mensal.
+
+[AGENTE COMPLETO]  etapas: interpretação: dados · RAG: 4 trecho(s) · estatísticas: saiu · verificação: ok 
+ A variável numérica que mais influencia a saída é anos de carreira, com correlação de -0,17. Também destacam-se idade, anos no cargo atual, salário mensal e anos com o gestor, com correlações entre -0,16 e -0,17. Nenhuma variável sozinha explica a saída, pois todas as correlações são fracas, abaixo de 0,2 em valor absoluto. O modelo combina vários atributos para fazer as estimativas.
+================================================================================ 
+PERGUNTA: Esse modelo é confiável?
+
+[SEM RAG]
+ O modelo tem uma taxa média de saída de 16,1% no dataset de 1470 funcionários. Como os dados fornecidos no contexto não trazem métricas de acurácia ou testes específicos de validação, não é possível afirmar o nível exato de confiabilidade. Lembre-se de que a previsão é uma estimativa estatística de risco, não uma decisão sobre uma pessoa.
+
+[AGENTE COMPLETO]  etapas: interpretação: explicacao · RAG: 4 trecho(s) · verificação: ok 
+ O modelo é bom para apontar quem tem risco maior, com alta especificidade e boa precisão, mas deixa passar boa parte de quem sai, pois o recall é de 0,319. Ele é conservador: só diz que sai quando tem bastante segurança. No teste, a acurácia foi de 87,1% e a área sob a curva (auc) foi de 0,784. Lembre-se de que a previsão é uma estimativa estatística de risco, não uma decisão sobre uma pessoa.
