@@ -33,7 +33,10 @@ client = genai.Client(
     api_key=os.environ["GEMINI_API_KEY"],
     http_options=types.HttpOptions(
         timeout=15_000,                                  # 15 s por chamada (milissegundos)
-        retry_options=types.HttpRetryOptions(attempts=2, initial_delay=2, max_delay=6,
+        # Além do kit: o plano gratuito tem limite de chamadas POR MINUTO. Na bateria de testes as perguntas
+        # vêm em sequência, então esperamos e tentamos de novo (até 3 novas tentativas, 4 s, 8 s, 12 s)
+        # em vez de devolver erro. O pior caso continua abaixo do limite de 60 s da bateria.
+        retry_options=types.HttpRetryOptions(attempts=4, initial_delay=4, max_delay=12, exp_base=2,
                                              http_status_codes=[429, 500, 503]),
     ),
 )

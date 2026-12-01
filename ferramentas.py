@@ -72,6 +72,7 @@ FAIXAS = {col: (float(DF[col].min()), float(DF[col].max())) for col in NUMERICAS
 DESVIOS = {col: float(DF[col].std()) or 1.0 for col in NUMERICAS}
 # Consultas sobre os dados: TODAS as colunas do dataset legível (não só as 8 do modelo), porque o
 # usuário pode perguntar sobre salário, idade, estado civil etc.
+PESO_CATEGORIA = 1.5                                   # casos_semelhantes: categoria diferente = 1,5 desvio
 COLUNAS_CONSULTA = [c for c in DF.columns if pd.api.types.is_numeric_dtype(DF[c])] + [ALVO]
 AGRUPAMENTOS = [c for c in DF.columns if not pd.api.types.is_numeric_dtype(DF[c]) and c != ALVO] + [ALVO]
 
@@ -197,11 +198,18 @@ def prever(entrada: dict) -> dict:
 
 
 def casos_semelhantes(entrada: dict, previsao: str | None = None, quantidade: int = 7) -> dict:
-    """Casos reais mais parecidos (mesma categoria principal, distância padronizada nas numéricas)."""
-    base = DF[DF[CATEGORICAS[0]] == entrada[CATEGORICAS[0]]] if CATEGORICAS else DF
-    if len(base) < quantidade:
-        base = DF
-    dist = sum(((base[c] - entrada[c]) / DESVIOS[c]) ** 2 for c in NUMERICAS) ** 0.5
+    """Casos reais mais parecidos com a entrada, considerando os 8 atributos do modelo.
+
+    Além do kit: o kit só filtrava pela 1ª categoria (cargo) e media a distância nas numéricas, então
+    mudar a hora extra ou as viagens não mudava os casos. Aqui a distância soma:
+      - as diferenças padronizadas (z) das numéricas;
+      - uma penalidade para cada categoria diferente (PESO_CATEGORIA), igual a 1,5 desvio-padrão.
+    """
+    base = DF
+    dist2 = sum(((base[c] - entrada[c]) / DESVIOS[c]) ** 2 for c in NUMERICAS)
+    for c in CATEGORICAS:
+        dist2 = dist2 + (base[c] != entrada[c]).astype(float) * PESO_CATEGORIA ** 2
+    dist = dist2 ** 0.5
     proximos = base.assign(_d=dist).nsmallest(quantidade, "_d").drop(columns="_d")
     reais = proximos[ALVO].astype(str)
     contagem = {c: int(n) for c, n in reais.value_counts().items()}
