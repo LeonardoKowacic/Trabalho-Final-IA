@@ -15,10 +15,11 @@ from google.genai import types  # noqa: E402
 import agente  # noqa: E402
 
 PERGUNTAS = [
-    "Qual bairro tem o aluguel médio mais alto?",
-    "Qual a média de aluguel do dataset?",
-    "Quanto custa um apartamento de 80 m², 2 quartos e 1 vaga no Centro?",
-    "Qual variável mais influencia o aluguel?",
+    "Qual cargo tem a maior taxa de saída?",
+    "Quantos funcionários saíram da empresa?",
+    "Um Representante de Vendas, faz hora extra, viaja frequentemente, 3 anos de carreira, nível de ações 0, "
+    "envolvimento 2, satisfação com o ambiente 1 e satisfação com o trabalho 2. Ele vai sair?",
+    "Qual variável mais influencia a saída dos funcionários?",
     "Esse modelo é confiável?",
 ]
 

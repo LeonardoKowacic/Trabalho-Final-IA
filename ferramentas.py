@@ -9,7 +9,7 @@ O agente (agente.py) decide QUANDO usar cada função; aqui fica O QUE cada uma 
 ADAPTEM ao trabalho de vocês: ALVO, NUMERICAS, CATEGORICAS, ATRIBUTOS, as regras de
 _regras_do_dominio() e os textos. Retornem sempre dicts com tipos nativos (float, int,
 str, list, dict): numpy.int64, NaN e DataFrame quebram a resposta em JSON.
-CLASSIFICAÇÃO: usem exemplo_classificacao/ferramentas_classificacao.py como base.
+VERSÃO CLASSIFICAÇÃO: rotatividade de funcionários (IBM HR Attrition).
 """
 import json
 import logging
@@ -28,19 +28,25 @@ MODELO = joblib.load(BASE / "modelo" / "modelo.joblib")
 METRICAS = json.loads((BASE / "modelo" / "metricas.json").read_text(encoding="utf-8"))
 DF = pd.read_csv(BASE / "dados" / "dataset_legivel.csv")
 
-TAREFA = "regressao"                                   # "regressao" ou "classificacao"
-ALVO = "aluguel"                                       # coluna-alvo do SEU dataset
-NUMERICAS = ["area_m2", "quartos", "vagas"]            # entradas numéricas do modelo
-CATEGORICAS = ["bairro"]                               # entradas categóricas do modelo
-UNIDADE_ALVO = "R$ por mês"
+TAREFA = "classificacao"
+ALVO = "saiu"                                          # o funcionário saiu da empresa? classes "sim"/"nao"
+# Os 8 atributos do modelo (seleção progressiva com validação cruzada: veja selecao_atributos.py)
+NUMERICAS = ["anos_carreira", "nivel_acoes", "envolvimento", "satisfacao_ambiente", "satisfacao_trabalho"]
+CATEGORICAS = ["cargo", "hora_extra", "viagens"]
+UNIDADE_ALVO = "classe: o funcionário saiu da empresa (sim/não)"
 
 # Descrição de cada atributo de entrada: o agente usa isto para extrair os valores da conversa
 # e para perguntar o que falta. tipo: "numero", "inteiro" ou "texto".
+_ESCALA = "escala de 1 a 4 (1 = baixo, 2 = médio, 3 = alto, 4 = muito alto)"
 ATRIBUTOS = {
-    "area_m2": {"tipo": "numero", "descricao": "área do imóvel em metros quadrados"},
-    "quartos": {"tipo": "inteiro", "descricao": "número de quartos"},
-    "vagas": {"tipo": "inteiro", "descricao": "número de vagas de garagem"},
-    "bairro": {"tipo": "texto", "descricao": "bairro do imóvel"},
+    "cargo": {"tipo": "texto", "descricao": "cargo do funcionário na empresa"},
+    "hora_extra": {"tipo": "texto", "descricao": "se o funcionário faz hora extra (sim ou nao)"},
+    "viagens": {"tipo": "texto", "descricao": "frequência de viagens a trabalho"},
+    "anos_carreira": {"tipo": "inteiro", "descricao": "total de anos de carreira profissional (em todas as empresas)"},
+    "nivel_acoes": {"tipo": "inteiro", "descricao": "nível de opção de compra de ações da empresa, de 0 (nenhuma) a 3 (máximo)"},
+    "envolvimento": {"tipo": "inteiro", "descricao": "envolvimento com o trabalho, " + _ESCALA},
+    "satisfacao_ambiente": {"tipo": "inteiro", "descricao": "satisfação com o ambiente de trabalho, " + _ESCALA},
+    "satisfacao_trabalho": {"tipo": "inteiro", "descricao": "satisfação com o próprio trabalho, " + _ESCALA},
 }
 
 if METRICAS.get("sklearn_version") != sklearn.__version__:
@@ -64,8 +70,10 @@ for col in CATEGORICAS:                                 # o agente mostra as op�
     ATRIBUTOS[col]["valores"] = sorted(str(v) for v in CATEGORIAS[col].values())
 FAIXAS = {col: (float(DF[col].min()), float(DF[col].max())) for col in NUMERICAS}
 DESVIOS = {col: float(DF[col].std()) or 1.0 for col in NUMERICAS}
-COLUNAS_CONSULTA = NUMERICAS + [ALVO]                   # colunas que estatisticas() aceita
-AGRUPAMENTOS = CATEGORICAS                              # agrupamentos que estatisticas() aceita
+# Consultas sobre os dados: TODAS as colunas do dataset legível (não só as 8 do modelo), porque o
+# usuário pode perguntar sobre salário, idade, estado civil etc.
+COLUNAS_CONSULTA = [c for c in DF.columns if pd.api.types.is_numeric_dtype(DF[c])] + [ALVO]
+AGRUPAMENTOS = [c for c in DF.columns if not pd.api.types.is_numeric_dtype(DF[c]) and c != ALVO] + [ALVO]
 
 
 # ---------------------------------------------------------------- PONTE: dataset legível -> modelo
@@ -117,10 +125,13 @@ def faltando(entrada: dict) -> list[str]:
 def _regras_do_dominio(e: dict) -> list[str]:
     """Valores IMPOSSÍVEIS no mundo real -> erro (não prevê). ADAPTEM ao seu domínio."""
     erros = []
-    if e["area_m2"] <= 0:
-        erros.append("a área precisa ser maior que zero")
-    if e["quartos"] < 0 or e["vagas"] < 0:
-        erros.append("quartos e vagas não podem ser negativos")
+    if not 0 <= e["anos_carreira"] <= 60:
+        erros.append("os anos de carreira precisam estar entre 0 e 60")
+    if not 0 <= e["nivel_acoes"] <= 3:
+        erros.append("o nível de ações vai de 0 a 3")
+    for col in ["envolvimento", "satisfacao_ambiente", "satisfacao_trabalho"]:
+        if not 1 <= e[col] <= 4:
+            erros.append(f"{col} é uma escala de 1 a 4")
     return erros
 
 
@@ -173,36 +184,35 @@ def preparar(entrada: dict) -> tuple[dict, list[str], list[str]]:
 
 def prever(entrada: dict) -> dict:
     """Roda o modelo treinado com uma entrada já preparada (use preparar() antes)."""
-    valor = float(MODELO.predict(para_o_modelo(entrada))[0])
-    mae = float(METRICAS["mae_teste"])
-    return {                                 # contas já prontas: o Gemini não deve fazer contas
-        "previsao": round(valor, 2),
-        "unidade": UNIDADE_ALVO,
-        "erro_medio_do_modelo_MAE": mae,
-        "faixa_tipica_previsao_mais_menos_MAE": [round(valor - mae, 2), round(valor + mae, 2)],
-        "r2_teste": float(METRICAS["r2_teste"]),
+    X = para_o_modelo(entrada)                          # ponte: legível -> formato do modelo
+    classe = str(_nativo(MODELO.predict(X)[0]))
+    probs = ({str(_nativo(c)): round(float(p), 3) for c, p in zip(MODELO.classes_, MODELO.predict_proba(X)[0])}
+             if hasattr(MODELO, "predict_proba") else {})          # SVC precisa de probability=True
+    return {
+        "previsao": classe,
+        "probabilidades": probs,
+        "acuracia_teste": float(METRICAS["acuracia_teste"]),
+        "f1_teste": float(METRICAS["f1_teste"]),
     }
 
 
-def casos_semelhantes(entrada: dict, previsao: float | None = None, quantidade: int = 5) -> dict:
+def casos_semelhantes(entrada: dict, previsao: str | None = None, quantidade: int = 7) -> dict:
     """Casos reais mais parecidos (mesma categoria principal, distância padronizada nas numéricas)."""
     base = DF[DF[CATEGORICAS[0]] == entrada[CATEGORICAS[0]]] if CATEGORICAS else DF
     if len(base) < quantidade:
         base = DF
     dist = sum(((base[c] - entrada[c]) / DESVIOS[c]) ** 2 for c in NUMERICAS) ** 0.5
     proximos = base.assign(_d=dist).nsmallest(quantidade, "_d").drop(columns="_d")
-    reais = proximos[ALVO]
-    media = float(reais.mean())
+    reais = proximos[ALVO].astype(str)
+    contagem = {c: int(n) for c, n in reais.value_counts().items()}
     resultado = {
         "casos": json.loads(proximos.to_json(orient="records", force_ascii=False)),
-        "media_real_dos_casos": round(media, 2),
-        "faixa_real_dos_casos": [round(float(reais.min()), 2), round(float(reais.max()), 2)],
+        "classes_dos_casos": contagem,
+        "classe_mais_comum_nos_casos": max(contagem, key=contagem.get),
         "observacao": "os casos vêm do mesmo dataset usado no treino: a comparação é indicativa, não uma prova",
     }
-    if previsao is not None and media:
-        resultado["diferenca_vs_media"] = round(previsao - media, 2)
-        resultado["diferenca_percentual_vs_media"] = round(100 * (previsao - media) / media, 1)
-        resultado["previsao_dentro_da_faixa"] = bool(reais.min() <= previsao <= reais.max())
+    if previsao is not None:
+        resultado["previsao_concorda_com_a_maioria"] = str(previsao) == resultado["classe_mais_comum_nos_casos"]
     return resultado
 
 
@@ -212,6 +222,20 @@ def estatisticas(coluna: str, agrupar_por: str = "") -> dict:
         return {"erro": f"coluna inválida; opções: {COLUNAS_CONSULTA}"}
     if agrupar_por and agrupar_por not in AGRUPAMENTOS:
         return {"erro": f"agrupamento inválido; opções: {AGRUPAMENTOS}"}
+    if coluna == ALVO:                                   # alvo é classe: conta em vez de tirar média
+        classes = DF[ALVO].astype(str)
+        if agrupar_por and agrupar_por != ALVO:
+            cont = pd.crosstab(DF[agrupar_por], classes)
+            prop = pd.crosstab(DF[agrupar_por], classes, normalize="index")
+            return {"coluna": ALVO, "por_grupo": [
+                {agrupar_por: str(g), "total": int(cont.loc[g].sum()),
+                 "contagem": {str(c): int(cont.loc[g, c]) for c in cont.columns},
+                 "proporcao": {str(c): round(float(prop.loc[g, c]), 4) for c in prop.columns}}
+                for g in cont.index]}
+        cont = classes.value_counts()
+        return {"coluna": ALVO, "total": int(cont.sum()),
+                "contagem_por_classe": {str(c): int(n) for c, n in cont.items()},
+                "proporcao_por_classe": {str(c): round(float(n) / int(cont.sum()), 4) for c, n in cont.items()}}
     resumo = ["count", "mean", "median", "min", "max"]
     if agrupar_por:
         tabela = DF.groupby(agrupar_por)[coluna].agg(resumo).round(2).reset_index()
@@ -222,21 +246,25 @@ def estatisticas(coluna: str, agrupar_por: str = "") -> dict:
 
 def fatos_do_dataset() -> list[str]:
     """Frases com números reais, geradas do CSV, para a base de conhecimento do RAG."""
+    classes = DF[ALVO].astype(str)
+    positiva = sorted(classes.unique())[-1]               # "sim" (ou "1"): confiram se é a classe de interesse
+    prop = classes.value_counts(normalize=True)
     fatos = [f"O dataset tem {len(DF)} registros. A coluna-alvo é '{ALVO}' ({UNIDADE_ALVO}).",
-             f"Desempenho do modelo no teste: {METRICAS.get('modelo', '')}; R² = {METRICAS['r2_teste']}; "
-             f"MAE = {METRICAS['mae_teste']} ({UNIDADE_ALVO})."]
-    for col in NUMERICAS + [ALVO]:
+             "Proporção das classes: " + "; ".join(f"{c}: {p:.4f}" for c, p in prop.items()) + ".",
+             f"Desempenho do modelo no teste: {METRICAS.get('modelo', '')}; acurácia = {METRICAS['acuracia_teste']}; "
+             f"F1 = {METRICAS['f1_teste']}."]
+    for col in NUMERICAS:
         s = DF[col]
-        desc = ATRIBUTOS[col]["descricao"] if col in ATRIBUTOS else f"alvo, em {UNIDADE_ALVO}"
-        fatos.append(f"Faixa e média de '{col}' ({desc}): varia de {s.min():g} a {s.max():g}, "
-                     f"com média {s.mean():.2f} e mediana {s.median():g}.")
+        medias = DF.groupby(classes)[col].mean()
+        fatos.append(f"A coluna '{col}' varia de {s.min():g} a {s.max():g}, com média {s.mean():.2f}; média por classe: "
+                     + "; ".join(f"{c}: {m:.2f}" for c, m in medias.items()) + ".")
     for col in CATEGORICAS:
-        g = DF.groupby(col)[ALVO].agg(["mean", "count"]).sort_values("mean", ascending=False)
-        partes = "; ".join(f"{k}: média {v['mean']:.2f} ({int(v['count'])} registros)" for k, v in g.iterrows())
-        fatos.append(f"'{ALVO}' médio por '{col}', do maior para o menor: {partes}.")
-    corr = DF[NUMERICAS + [ALVO]].corr()[ALVO].drop(ALVO).sort_values(key=abs, ascending=False)
-    fatos.append(f"Qual variável mais influencia o {ALVO}? Correlação (r) de cada variável numérica com o {ALVO}: " +
-                 "; ".join(f"{k} r = {v:.2f}" for k, v in corr.items()) + ".")
+        taxa = (classes == positiva).groupby(DF[col]).mean().sort_values(ascending=False)
+        fatos.append(f"Proporção de '{ALVO}' = '{positiva}' por '{col}', da maior para a menor: "
+                     + "; ".join(f"{k}: {v:.4f}" for k, v in taxa.items()) + ".")
+    corr = DF[NUMERICAS].corrwith((classes == positiva).astype(int)).sort_values(key=abs, ascending=False)
+    fatos.append(f"Qual variável mais influencia o {ALVO}? Correlação (r) de cada variável numérica com '{ALVO}' = '{positiva}': "
+                 + "; ".join(f"{k} r = {v:.2f}" for k, v in corr.items()) + ".")
     return fatos
 
 

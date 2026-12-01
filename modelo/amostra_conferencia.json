@@ -1,47 +1,67 @@
 [
  {
   "entrada": {
-   "area_m2": 56.0,
-   "quartos": 1,
-   "vagas": 2,
-   "bairro": "Passo dos Fortes"
+   "anos_carreira": 1,
+   "nivel_acoes": 1,
+   "envolvimento": 3,
+   "satisfacao_ambiente": 4,
+   "satisfacao_trabalho": 2,
+   "cargo": "Representante de Vendas",
+   "hora_extra": "nao",
+   "viagens": "Não viaja"
   },
-  "previsao_no_treino": 1809.959532771386
+  "previsao_no_treino": "nao"
  },
  {
   "entrada": {
-   "area_m2": 66.0,
-   "quartos": 4,
-   "vagas": 2,
-   "bairro": "Centro"
+   "anos_carreira": 10,
+   "nivel_acoes": 1,
+   "envolvimento": 4,
+   "satisfacao_ambiente": 1,
+   "satisfacao_trabalho": 4,
+   "cargo": "Cientista Pesquisador",
+   "hora_extra": "nao",
+   "viagens": "Raramente"
   },
-  "previsao_no_treino": 3564.6527382257773
+  "previsao_no_treino": "nao"
  },
  {
   "entrada": {
-   "area_m2": 31.0,
-   "quartos": 3,
-   "vagas": 1,
-   "bairro": "Centro"
+   "anos_carreira": 10,
+   "nivel_acoes": 1,
+   "envolvimento": 2,
+   "satisfacao_ambiente": 3,
+   "satisfacao_trabalho": 4,
+   "cargo": "Gerente",
+   "hora_extra": "nao",
+   "viagens": "Raramente"
   },
-  "previsao_no_treino": 1414.0
+  "previsao_no_treino": "nao"
  },
  {
   "entrada": {
-   "area_m2": 200.0,
-   "quartos": 1,
-   "vagas": 1,
-   "bairro": "Centro"
+   "anos_carreira": 26,
+   "nivel_acoes": 2,
+   "envolvimento": 4,
+   "satisfacao_ambiente": 3,
+   "satisfacao_trabalho": 1,
+   "cargo": "Gerente",
+   "hora_extra": "nao",
+   "viagens": "Raramente"
   },
-  "previsao_no_treino": 5467.677301813407
+  "previsao_no_treino": "nao"
  },
  {
   "entrada": {
-   "area_m2": 198.0,
-   "quartos": 1,
-   "vagas": 0,
-   "bairro": "Jardim Itália"
+   "anos_carreira": 2,
+   "nivel_acoes": 1,
+   "envolvimento": 2,
+   "satisfacao_ambiente": 4,
+   "satisfacao_trabalho": 3,
+   "cargo": "Cientista Pesquisador",
+   "hora_extra": "sim",
+   "viagens": "Raramente"
   },
-  "previsao_no_treino": 4535.45239184054
+  "previsao_no_treino": "nao"
  }
 ]

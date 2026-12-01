@@ -1,6 +1,29 @@
 {
-  "modelo": "KNN (k=7, weights=distance)",
-  "r2_teste": 0.944,
-  "mae_teste": 247.5,
+  "modelo": "MLPClassifier {'clf__activation': 'tanh', 'clf__alpha': 1, 'clf__hidden_layer_sizes': (32,)}",
+  "atributos": [
+    "anos_carreira",
+    "nivel_acoes",
+    "envolvimento",
+    "satisfacao_ambiente",
+    "satisfacao_trabalho",
+    "cargo",
+    "hora_extra",
+    "viagens"
+  ],
+  "acuracia_teste": 0.871,
+  "f1_teste": 0.441,
+  "precisao_teste": 0.714,
+  "recall_teste": 0.319,
+  "especificidade_teste": 0.976,
+  "auc_teste": 0.784,
+  "auc_validacao_cruzada": 0.819,
+  "matriz_confusao_teste": {
+    "vn": 241,
+    "fp": 6,
+    "fn": 32,
+    "vp": 15
+  },
+  "n_treino": 1176,
+  "n_teste": 294,
   "sklearn_version": "1.9.1"
 }
